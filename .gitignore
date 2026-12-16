@@ -1,0 +1,8 @@
+# derlenen dosyalar
+*.exe
+Dil.cs
+# kisisel ayarlar ve kayitlar
+*.json
+haric.txt
+degisen.txt
+hata.log
