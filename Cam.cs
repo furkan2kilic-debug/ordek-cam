@@ -1,4 +1,4 @@
-// Ördek Cam: pencereleri yari saydam yapar ve surüklerken jöle gibi esnetir.
+﻿// Ördek Cam: pencereleri yari saydam yapar ve surüklerken jöle gibi esnetir.
 // Hicbir programin icine kod eklemez: saydamlik Windows'un SetLayeredWindowAttributes islevi ile
 // disaridan verilir; jöle efekti surukleme sirasinda pencerenin bir goruntusunu kendi ustumuzde ceker.
 using System;
@@ -37,6 +37,7 @@ static class N
     [DllImport("user32.dll")] public static extern bool GetLayeredWindowAttributes(IntPtr h, out uint renk, out byte alfa, out uint bayrak);
     [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
     [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetWindowText(IntPtr h, System.Text.StringBuilder s, int n);
     [DllImport("user32.dll")] public static extern bool IsWindow(IntPtr h);
     [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
     [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
@@ -80,6 +81,7 @@ public class Ayar
     public bool aktifTam = true;     // ondeki pencere tam opak
     public bool jole = true;         // surüklerken jöle
     public int yumusaklik = 1;       // 0 yumusak, 1 orta, 2 sert
+    public bool video = true;        // video oynatici ve video sitesi pencereleri saydam olmasin
 }
 
 class Uygulama
@@ -221,6 +223,7 @@ class Uygulama
         var o = new WF.ToolStripMenuItem(L.T("Opaklık")); m.Items.Add(o);
         foreach (var y in new[] { 95, 90, 88, 85, 80, 75, 70, 60 }) { int yy = y; Sec(o.DropDownItems, "%" + y, ayar.opaklik == y, delegate { ayar.opaklik = yy; }); }
         Sec(m.Items, L.T("Öndeki pencere tam görünsün"), ayar.aktifTam, delegate { ayar.aktifTam = !ayar.aktifTam; });
+        Sec(m.Items, L.T("Video pencereleri tam görünsün"), ayar.video, delegate { ayar.video = !ayar.video; });
         m.Items.Add(new WF.ToolStripSeparator());
         Sec(m.Items, L.T("Jöle efekti (sürüklerken)"), ayar.jole, delegate { ayar.jole = !ayar.jole; });
         var j = new WF.ToolStripMenuItem(L.T("Jöle yumuşaklığı")); m.Items.Add(j);
@@ -299,6 +302,24 @@ class Seffaflik
         return true;
     }
 
+    // video: oynatici programlari ve basliginda video sitesi gecen tarayici pencereleri (YouTube uygulamasi dahil)
+    static readonly string[] videoProgram = { "vlc.exe", "mpc-hc.exe", "mpc-hc64.exe", "mpc-be.exe", "mpc-be64.exe", "PotPlayer.exe", "PotPlayer64.exe", "PotPlayerMini.exe", "PotPlayerMini64.exe", "mpv.exe", "wmplayer.exe", "Microsoft.Media.Player.exe", "Video.UI.exe", "KMPlayer.exe", "KMPlayer64X.exe", "GOM.exe", "Netflix.exe", "PrimeVideo.exe", "Disney.exe", "stremio.exe", "Kodi.exe", "Plex.exe" };
+    static readonly string[] videoBaslik = { "YouTube", "Netflix", "Twitch", "Prime Video", "Disney+", "Kick", "Vimeo", "Dailymotion", "BluTV", "Exxen", "puhutv", "TOD", "Gain", "TV+", "beIN", "MUBI", "HBO Max", "Max |", "Crunchyroll", "TRT İzle", "tabii" };
+    internal bool Video(IntPtr h)
+    {
+        var ad = SurecAdi(h);
+        foreach (var p in videoProgram) if (string.Equals(ad, p, StringComparison.OrdinalIgnoreCase)) return true;
+        var sb = new StringBuilder(512); N.GetWindowText(h, sb, 512); var b = sb.ToString(); if (b.Length == 0) return false;
+        foreach (var v in videoBaslik)
+        {
+            int i = b.IndexOf(v, StringComparison.OrdinalIgnoreCase); if (i < 0) continue;
+            int son = i + v.Length; // kelime olarak gecsin ("Gain" -> "Against" olmasin)
+            bool once = i == 0 || !char.IsLetterOrDigit(b[i - 1]), sonra = son >= b.Length || !char.IsLetterOrDigit(b[son]) || !char.IsLetterOrDigit(v[v.Length - 1]);
+            if (once && sonra) return true;
+        }
+        return false;
+    }
+
     internal byte HedefAlfa(IntPtr h)
     {
         if (u.ayar.aktifTam && N.GetAncestor(N.GetForegroundWindow(), 2) == h) return 255;
@@ -326,7 +347,7 @@ class Seffaflik
     internal void Uygula(IntPtr h)
     {
         if (h == joleHedefi) return;
-        bool uygun = u.ayar.seffaf && Uygun(h);
+        bool uygun = u.ayar.seffaf && Uygun(h) && !(u.ayar.video && Video(h)); // video penceresi tamamen eski haline doner
         if (!uygun) { if (bizim.ContainsKey(h)) GeriAl(h); return; }
         byte a = HedefAlfa(h);
         if (a == 255 && !bizim.ContainsKey(h)) return; // tam opaksa hic dokunma
@@ -400,6 +421,7 @@ class Jole
     IntPtr h; bool surukleniyor, aktif, bizKatmanladik, bolgeyle; int ilkW, ilkH; double kx, ky; // kx,ky: tutulan nokta (piksel, pencere icinde)
     double[] px = new double[NX * NY], py = new double[NX * NY], vx = new double[NX * NY], vy = new double[NX * NY], k = new double[NX * NY], sonum = new double[NX * NY];
     double[] dx = new double[NX * NY], dy = new double[NX * NY]; // dinlenme konumu (pencere icinde)
+    double pvx, pvy; int sonL, sonT; // pencerenin hizi (px/sn) ve son konumu
     double olcek = 1, ekranX, ekranY; DateTime son, birakma; int kare; internal double ortKareMs; double toplamMs;
     internal int SonKareSayisi { get { return kare; } }
     internal bool Aktif { get { return aktif; } }
@@ -434,7 +456,21 @@ class Jole
         };
         kat.SourceInitialized += delegate { var w = new WindowInteropHelper(kat).Handle; N.SetWindowLong(w, N.GWL_EXSTYLE, N.GetWindowLong(w, N.GWL_EXSTYLE) | N.WS_EX_TRANSPARENT | N.WS_EX_TOOLWINDOW | N.WS_EX_NOACTIVATE | N.WS_EX_LAYERED); };
         // ilk gosterim yavas oldugu icin bir kez gorunmez olarak ac-kapat
-        sahne.Visibility = Visibility.Hidden; kat.Show(); kat.Hide(); sahne.Visibility = Visibility.Visible;
+        sahne.Visibility = Visibility.Hidden; kat.Show(); OlcekGuncelle(); kat.Hide(); sahne.Visibility = Visibility.Visible;
+    }
+
+    // Olcegi katmanin kendisinden al: Windows'un genel DPI'si (GDI) ile WPF'in bu pencere icin kullandigi olcek
+    // farkli olabiliyor; o zaman jöle goruntusu olcek kadar kucuk ve kaymis ciziliyordu (%125'te 786 px pencere 629 px).
+    void OlcekGuncelle()
+    {
+        var src = PresentationSource.FromVisual(kat); if (src == null || src.CompositionTarget == null) return;
+        double m = src.CompositionTarget.TransformToDevice.M11; if (m <= 0) return;
+        double ex = N.GetSystemMetrics(76), ey = N.GetSystemMetrics(77), ew = N.GetSystemMetrics(78), eh = N.GetSystemMetrics(79);
+        double wd = ew / m, hd = eh / m;
+        if (Math.Abs(m - olcek) < 0.001 && ex == ekranX && ey == ekranY && Math.Abs(kat.Width - wd) < 0.5 && Math.Abs(kat.Height - hd) < 0.5) return;
+        olcek = m; ekranX = ex; ekranY = ey;
+        kat.Left = ex / m; kat.Top = ey / m; kat.Width = wd; kat.Height = hd;
+        sahne.Camera = new OrthographicCamera(new Point3D(wd / 2, -hd / 2, 100), new Vector3D(0, 0, -1), new Vector3D(0, 1, 0), wd);
     }
 
     void Sertlik(out double kAz, out double kCok, out double zeta)
@@ -457,6 +493,7 @@ class Jole
         if (!s.Uygun(pencere, true)) return;
         var f = N.Cerceve(pencere); N.RECT w; N.GetWindowRect(pencere, out w);
         if (f.W < 120 || f.H < 80) return;
+        OlcekGuncelle(); // ekran ya da olcek sonradan degismis olabilir
         var resim = Yakala(pencere, w, f); if (resim == null) return;
         h = pencere; ilkW = f.W; ilkH = f.H;
         N.POINT imlec; N.GetCursorPos(out imlec);
@@ -485,7 +522,7 @@ class Jole
             bolgeyle = true; bizKatmanladik = false;
         }
         s.joleHedefi = h; kat.Show(); if (!bolgeyle) s.AlfaVer(h, 1);
-        aktif = true; surukleniyor = true; son = DateTime.Now; kare = 0; toplamMs = 0;
+        aktif = true; surukleniyor = true; son = DateTime.Now; kare = 0; toplamMs = 0; sonL = f.L; sonT = f.T; pvx = pvy = 0;
         CompositionTarget.Rendering -= Kare; CompositionTarget.Rendering += Kare;
     }
 
@@ -506,12 +543,16 @@ class Jole
         if (!N.IsWindow(h)) { Bitir(); return; }
         var f = N.Cerceve(h);
         if (Math.Abs(f.W - ilkW) > 2 || Math.Abs(f.H - ilkH) > 2) { Bitir(); return; } // boyutlandirma ya da yaslama: jöle yok
+        // Sonum pencerenin hizina gore: sabit hizla tasirken uzak (yumusak) noktalar geride kalip pencere
+        // kuculmesin/uzamasin; jöle yalniz hizlanma, yon degistirme ve birakmada sallansin.
+        if (dt > 0) { pvx += ((f.L - sonL) / dt - pvx) * 0.5; pvy += ((f.T - sonT) / dt - pvy) * 0.5; }
+        sonL = f.L; sonT = f.T;
         int adim = Math.Max(1, (int)Math.Ceiling(dt * 240)); double h_ = dt / adim; double enCok = 0;
         for (int a = 0; a < adim; a++)
             for (int n = 0; n < px.Length; n++)
             {
                 double hx = f.L + dx[n], hy = f.T + dy[n];
-                vx[n] += (k[n] * (hx - px[n]) - sonum[n] * vx[n]) * h_; vy[n] += (k[n] * (hy - py[n]) - sonum[n] * vy[n]) * h_;
+                vx[n] += (k[n] * (hx - px[n]) - sonum[n] * (vx[n] - pvx)) * h_; vy[n] += (k[n] * (hy - py[n]) - sonum[n] * (vy[n] - pvy)) * h_;
                 px[n] += vx[n] * h_; py[n] += vy[n] * h_;
             }
         for (int n = 0; n < px.Length; n++) { double fx = Math.Abs(px[n] - f.L - dx[n]) + Math.Abs(py[n] - f.T - dy[n]); if (fx > enCok) enCok = fx; enCok = Math.Max(enCok, (Math.Abs(vx[n]) + Math.Abs(vy[n])) / 40); }

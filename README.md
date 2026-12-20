@@ -28,13 +28,15 @@
 - **Transparent windows.** All normal windows get the opacity you pick (60–95 %). The window you are using can stay fully opaque.
 - **Jelly windows.** Grab a window by its title bar and drag it: the spot you hold follows the mouse, the far corners lag behind and wobble, and the window settles back when you let go. Three softness levels.
 - **No code injection.** Transparency uses Windows' own layered-window setting, applied from outside. For the jelly, Ördek Cam takes a picture of the window, hides the real one for the moment of the drag and draws the picture on a spring mesh. Explorer and other programs are never patched.
+- **Videos stay clear.** Windows of video players, and browser windows playing YouTube, Netflix, Twitch and similar sites, are kept fully opaque (tray item, on by default).
+- **Sharp on any display scale.** The jelly reads the scale from its own drawing layer, so windows keep their size at 125 %, 150 % and other scales.
 - **Safe for games.** Full-screen windows are never touched. `cs2.exe`, `valorant.exe`, Steam, OBS and the other Ördek apps are excluded by default; add your own in **Excluded programs…**.
 - **Everything goes back.** Quitting restores every window. If Ördek Cam ever crashes, the next start restores the windows it had changed.
 - Turkish and English interface.
 
 ## Install
 
-1. Download **`OrdekCam-v1.0.0-win-x64.zip`** from the [latest release](https://github.com/furkan2kilic-debug/ordek-cam/releases/latest).
+1. Download **`OrdekCam-v1.0.1-win-x64.zip`** from the [latest release](https://github.com/furkan2kilic-debug/ordek-cam/releases/latest).
 2. Unzip it to a folder you keep, for example `C:\Programs\Ordek Cam`.
 3. Run `OrdekCam.exe`. A duck appears in the tray.
 

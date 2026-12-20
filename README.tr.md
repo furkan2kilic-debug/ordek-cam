@@ -28,13 +28,15 @@
 - **Saydam pencereler.** Bütün normal pencereler seçtiğin opaklığı alır (%60–95). İstersen kullandığın pencere tam opak kalır.
 - **Jöle pencereler.** Bir pencereyi başlığından tutup sürükle: tuttuğun nokta fareyi izler, uzak köşeler geriden gelip sallanır, bırakınca pencere yerine oturur. Üç yumuşaklık seviyesi var.
 - **Kod ekleme yok.** Saydamlık, Windows'un kendi katmanlı pencere ayarıyla dışarıdan verilir. Jöle için Ördek Cam pencerenin bir görüntüsünü alır, sürükleme süresince gerçek pencereyi gizler ve görüntüyü yaylı bir ağ üzerinde çizer. Explorer'a ya da başka bir programa yama yapılmaz.
+- **Videolar net kalır.** Video oynatıcı pencereleri ve YouTube, Netflix, Twitch gibi sitelerin açık olduğu tarayıcı pencereleri tam opak kalır (tepsiden açılıp kapanır, varsayılan açık).
+- **Her ekran ölçeğinde doğru boyut.** Jöle, ölçeği kendi çizim katmanından okur; pencereler %125, %150 ve diğer ölçeklerde küçülmez.
 - **Oyunlar için güvenli.** Tam ekran pencerelere hiç dokunulmaz. `cs2.exe`, `valorant.exe`, Steam, OBS ve diğer Ördek uygulamaları varsayılan olarak hariçtir; **Hariç tutulan programlar…** listesine kendi programlarını ekleyebilirsin.
 - **Her şey geri gelir.** Çıkınca bütün pencereler eski haline döner. Ördek Cam bir gün çökerse, bir sonraki açılışta değiştirdiği pencereleri düzeltir.
 - Türkçe ve İngilizce arayüz.
 
 ## Kurulum
 
-1. [Son sürümden](https://github.com/furkan2kilic-debug/ordek-cam/releases/latest) **`OrdekCam-v1.0.0-win-x64.zip`** dosyasını indir.
+1. [Son sürümden](https://github.com/furkan2kilic-debug/ordek-cam/releases/latest) **`OrdekCam-v1.0.1-win-x64.zip`** dosyasını indir.
 2. Zip'i kalıcı bir klasöre çıkar, örneğin `C:\Programlar\Ordek Cam`.
 3. `OrdekCam.exe`'yi çalıştır. Tepside bir ördek belirir.
 
